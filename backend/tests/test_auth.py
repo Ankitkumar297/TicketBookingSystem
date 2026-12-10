@@ -23,6 +23,8 @@ def test_register_and_login_issue_user_token(client):
     assert logged_in.status_code == 200
     assert logged_in.json()["access_token"]
     assert logged_in.json()["token_type"] == "bearer"
+    assert logged_in.json()["user"]["email"] == "person@example.com"
+    assert logged_in.json()["user"]["role"] == "user"
 
 
 def test_registration_rejects_duplicate_email_and_admin_role(client):
