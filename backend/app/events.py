@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.dependencies import get_db, require_admin
+from app.dependencies import get_current_user, get_db, require_admin
 from app.models import Event, User
 
 router = APIRouter(prefix="/api/events", tags=["events"])
@@ -104,7 +104,7 @@ def create_event(payload: EventInput, db: Session = Depends(get_db), _admin: Use
 
 
 @router.get("", response_model=list[EventResponse])
-def list_events(db: Session = Depends(get_db)):
+def list_events(db: Session = Depends(get_db), _user: User = Depends(get_current_user)):
     return db.scalars(select(Event).where(Event.deleted_at.is_(None), Event.starts_at > datetime.now(timezone.utc)).order_by(Event.starts_at)).all()
 
 
@@ -118,6 +118,7 @@ def search_events(
     price_min: Decimal | None = Query(default=None, ge=0),
     price_max: Decimal | None = Query(default=None, ge=0),
     db: Session = Depends(get_db),
+    _user: User = Depends(get_current_user),
 ):
     if date_from and date_to and date_from > date_to:
         raise HTTPException(status_code=422, detail="Invalid date range")
