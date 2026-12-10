@@ -38,7 +38,8 @@ def test_list_and_combined_search_filters(admin_headers):
     assert client.post("/api/events", json=event_payload("EVT-2", name="Art Expo", venue="Gallery", category="Art", ticket_price="10.00"), headers=admin_headers).status_code == 201
     assert len(client.get("/api/events").json()) == 2
     future = (datetime.now(timezone.utc) + timedelta(days=1)).date().isoformat()
-    found = client.get("/api/events/search", params={"name": "jazz", "venue": "city", "category": "music", "date_from": future, "price_min": "20", "price_max": "30"})
+    last_day = (datetime.now(timezone.utc) + timedelta(days=10)).date().isoformat()
+    found = client.get("/api/events/search", params={"name": "jazz", "venue": "city", "category": "music", "date_from": future, "date_to": last_day, "price_min": "20", "price_max": "30"})
     assert found.status_code == 200
     assert [item["code"] for item in found.json()] == ["EVT-1"]
 
@@ -53,3 +54,11 @@ def test_event_uniqueness_and_validation(admin_headers):
     assert client.post("/api/events", json=event_payload("BAD", available_seats=-1), headers=admin_headers).status_code == 422
     assert client.post("/api/events", json=event_payload("BAD", starts_at="2020-01-01T00:00:00Z"), headers=admin_headers).status_code == 422
     assert client.post(f"/api/events/{second.json()['id']}/add-seats", json={"quantity": 0}, headers=admin_headers).status_code == 422
+
+
+def test_user_cannot_update_delete_or_add_seats(admin_headers, user_headers):
+    event_id = client.post("/api/events", json=event_payload(), headers=admin_headers).json()["id"]
+    assert client.put(f"/api/events/{event_id}", json={"name": "Changed"}, headers=user_headers).status_code == 403
+    assert client.delete(f"/api/events/{event_id}", headers=user_headers).status_code == 403
+    assert client.post(f"/api/events/{event_id}/add-seats", json={"quantity": 1}, headers=user_headers).status_code == 403
+    assert client.get("/api/events").json()[0]["name"] == "Jazz Night"

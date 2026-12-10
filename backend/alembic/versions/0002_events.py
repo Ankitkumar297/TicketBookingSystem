@@ -26,9 +26,8 @@ def upgrade():
         sa.Column("deleted_at", sa.DateTime(timezone=True), nullable=True),
         sa.CheckConstraint("ticket_price >= 0", name="events_price_nonnegative"),
         sa.CheckConstraint("available_seats >= 0", name="events_seats_nonnegative"),
-        sa.UniqueConstraint("code"),
     )
-    op.create_index("ix_events_code", "events", ["code"])
+    op.create_index("ix_events_code", "events", ["code"], unique=True)
     op.create_index("ix_events_starts_at", "events", ["starts_at"])
 
 

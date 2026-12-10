@@ -1,5 +1,4 @@
 import os
-from logging.config import fileConfig
 
 from alembic import context
 from sqlalchemy import engine_from_config, pool
@@ -8,10 +7,10 @@ from app.db import Base
 from app import models  # noqa: F401
 
 config = context.config
-if config.config_file_name:
-    # Logging is optional for this minimal project configuration.
-    pass
-config.set_main_option("sqlalchemy.url", os.getenv("DATABASE_URL", config.get_main_option("sqlalchemy.url")))
+database_url = os.getenv("DATABASE_URL")
+if not database_url:
+    raise RuntimeError("DATABASE_URL must be configured")
+config.set_main_option("sqlalchemy.url", database_url)
 target_metadata = Base.metadata
 
 

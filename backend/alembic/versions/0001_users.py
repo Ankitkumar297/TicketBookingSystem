@@ -22,9 +22,8 @@ def upgrade():
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.CheckConstraint("role IN ('user', 'admin')", name="users_role_valid"),
         sa.CheckConstraint("email = lower(email)", name="users_email_lowercase"),
-        sa.UniqueConstraint("email"),
     )
-    op.create_index("ix_users_email", "users", ["email"])
+    op.create_index("ix_users_email", "users", ["email"], unique=True)
 
 
 def downgrade():
