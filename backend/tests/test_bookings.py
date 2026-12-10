@@ -105,3 +105,14 @@ def test_concurrent_cancellation_restores_once(admin_headers, user_headers):
         statuses = list(pool.map(cancel, range(2)))
     assert sorted(statuses) == [200, 409]
     assert seats_left(event_id) == 1
+
+
+def test_cancellation_after_event_start_preserves_seats(admin_headers, user_headers):
+    event_id = make_event(admin_headers, seats=1)
+    booking_id = client.post(f"/api/events/{event_id}/book", json={"quantity": 1}, headers=user_headers).json()["id"]
+    with SessionLocal() as db:
+        event = db.get(Event, uuid.UUID(event_id))
+        event.starts_at = datetime.now(timezone.utc) - timedelta(seconds=1)
+        db.commit()
+    assert client.post(f"/api/bookings/{booking_id}/cancel", headers=user_headers).status_code == 409
+    assert seats_left(event_id) == 0
