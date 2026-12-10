@@ -20,5 +20,8 @@ export interface Booking {
   booked_at: string
   status: 'confirmed' | 'cancelled'
 }
+export interface BookingHistory extends Booking {
+  event: Pick<Event, 'code' | 'name' | 'venue' | 'category' | 'starts_at'>
+}
 export interface EventInput extends Omit<Event, 'id'> {}
 export type EventFilters = Partial<Record<'name' | 'venue' | 'category' | 'date_from' | 'date_to' | 'price_min' | 'price_max', string>>

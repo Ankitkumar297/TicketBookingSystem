@@ -1,5 +1,5 @@
 import axios from 'axios'
-import type { Booking, Event, EventFilters, EventInput, LoginResult, User } from './types'
+import type { Booking, BookingHistory, Event, EventFilters, EventInput, LoginResult, User } from './types'
 
 const client = axios.create({ baseURL: '/api', timeout: 15000 })
 let tokenGetter: () => string | null = () => null
@@ -47,6 +47,6 @@ export const eventApi = {
 }
 
 export const bookingApi = {
-  mine: async (): Promise<Booking[]> => (await client.get('/bookings/me')).data,
+  mine: async (): Promise<BookingHistory[]> => (await client.get('/bookings/me')).data,
   cancel: async (id: string): Promise<Booking> => (await client.post(`/bookings/${id}/cancel`)).data,
 }
