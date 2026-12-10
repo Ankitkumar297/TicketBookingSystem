@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { BookingsPage } from './BookingsPage'
 import { bookingApi } from '../api'
@@ -11,15 +12,15 @@ const future = new Date(Date.now() + 86400000 * 3).toISOString()
 const confirmed: BookingHistory = { id: 'b1', user_id: 'u1', event_id: 'e1', quantity: 2, total_price: '51.00', booked_at: new Date().toISOString(), status: 'confirmed', event: { code: 'JAZZ-1', name: 'Jazz Night', venue: 'City Hall', category: 'Music', starts_at: future } }
 const cancelled: BookingHistory = { ...confirmed, id: 'b2', status: 'cancelled' }
 
-function mount() { return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><BookingsPage /></QueryClientProvider>) }
+function mount() { return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter><BookingsPage /></MemoryRouter></QueryClientProvider>) }
 beforeEach(() => { vi.clearAllMocks(); vi.mocked(bookingApi.mine).mockResolvedValue([confirmed, cancelled]) })
 afterEach(cleanup)
 
 it('shows real booking details and separates statuses', async () => {
   mount()
   expect(await screen.findAllByText('Jazz Night')).toHaveLength(2)
-  expect(screen.getByText('City Hall')).toBeInTheDocument()
-  expect(screen.getByText('51.00')).toBeInTheDocument()
+  expect(screen.getAllByText('City Hall')).toHaveLength(2)
+  expect(screen.getAllByText('51.00')).toHaveLength(2)
   expect(screen.getByText('Confirmed')).toBeInTheDocument()
   expect(screen.getByText('Cancelled')).toBeInTheDocument()
 })
