@@ -37,8 +37,8 @@ def book(db: Session, event_id: uuid.UUID, user_id: uuid.UUID, quantity: int) ->
     return booking
 
 
-def bookings_for_user(db: Session, user_id: uuid.UUID) -> list[Booking]:
-    return list(db.scalars(select(Booking).where(Booking.user_id == user_id).order_by(Booking.booked_at.desc())).all())
+def bookings_for_user(db: Session, user_id: uuid.UUID) -> list[tuple[Booking, Event]]:
+    return list(db.execute(select(Booking, Event).join(Event, Event.id == Booking.event_id).where(Booking.user_id == user_id).order_by(Booking.booked_at.desc())).all())
 
 
 def cancel(db: Session, booking_id: uuid.UUID, user_id: uuid.UUID) -> Booking:

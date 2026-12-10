@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictInt
 from sqlalchemy.orm import Session
 
 from app.dependencies import get_current_user, get_db
-from app.models import User
+from app.models import Event, User
 from app.services import booking_service
 
 event_router = APIRouter(prefix="/api/events", tags=["bookings"])
@@ -31,6 +31,19 @@ class BookingResponse(BaseModel):
     status: str
 
 
+class BookingEventResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    code: str
+    name: str
+    venue: str
+    category: str
+    starts_at: datetime
+
+
+class BookingHistoryResponse(BookingResponse):
+    event: BookingEventResponse
+
+
 @event_router.post("/{event_id}/book", response_model=BookingResponse, status_code=status.HTTP_201_CREATED)
 def book_event(
     event_id: uuid.UUID,
@@ -44,9 +57,12 @@ def book_event(
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from None
 
 
-@booking_router.get("/me", response_model=list[BookingResponse])
+@booking_router.get("/me", response_model=list[BookingHistoryResponse])
 def my_bookings(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    return booking_service.bookings_for_user(db, user.id)
+    return [
+        BookingHistoryResponse(**BookingResponse.model_validate(booking).model_dump(), event=BookingEventResponse.model_validate(event))
+        for booking, event in booking_service.bookings_for_user(db, user.id)
+    ]
 
 
 @booking_router.post("/{booking_id}/cancel", response_model=BookingResponse)
