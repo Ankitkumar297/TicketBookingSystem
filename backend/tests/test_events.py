@@ -30,16 +30,18 @@ def test_admin_creates_updates_adds_seats_and_deletes_event(admin_headers, user_
     assert client.put(f"/api/events/{event_id}", json={"name": "Updated Jazz"}, headers=admin_headers).json()["name"] == "Updated Jazz"
     assert client.post(f"/api/events/{event_id}/add-seats", json={"quantity": 5}, headers=admin_headers).json()["available_seats"] == 15
     assert client.delete(f"/api/events/{event_id}", headers=admin_headers).status_code == 204
-    assert client.get("/api/events").json() == []
+    assert client.get("/api/events", headers=user_headers).json() == []
 
 
-def test_list_and_combined_search_filters(admin_headers):
+def test_list_and_combined_search_filters(admin_headers, user_headers):
     assert client.post("/api/events", json=event_payload(), headers=admin_headers).status_code == 201
     assert client.post("/api/events", json=event_payload("EVT-2", name="Art Expo", venue="Gallery", category="Art", ticket_price="10.00"), headers=admin_headers).status_code == 201
-    assert len(client.get("/api/events").json()) == 2
+    assert client.get("/api/events").status_code == 401
+    assert client.get("/api/events/search").status_code == 401
+    assert len(client.get("/api/events", headers=user_headers).json()) == 2
     future = (datetime.now(timezone.utc) + timedelta(days=1)).date().isoformat()
     last_day = (datetime.now(timezone.utc) + timedelta(days=10)).date().isoformat()
-    found = client.get("/api/events/search", params={"name": "jazz", "venue": "city", "category": "music", "date_from": future, "date_to": last_day, "price_min": "20", "price_max": "30"})
+    found = client.get("/api/events/search", headers=user_headers, params={"name": "jazz", "venue": "city", "category": "music", "date_from": future, "date_to": last_day, "price_min": "20", "price_max": "30"})
     assert found.status_code == 200
     assert [item["code"] for item in found.json()] == ["EVT-1"]
 
@@ -61,4 +63,4 @@ def test_user_cannot_update_delete_or_add_seats(admin_headers, user_headers):
     assert client.put(f"/api/events/{event_id}", json={"name": "Changed"}, headers=user_headers).status_code == 403
     assert client.delete(f"/api/events/{event_id}", headers=user_headers).status_code == 403
     assert client.post(f"/api/events/{event_id}/add-seats", json={"quantity": 1}, headers=user_headers).status_code == 403
-    assert client.get("/api/events").json()[0]["name"] == "Jazz Night"
+    assert client.get("/api/events", headers=user_headers).json()[0]["name"] == "Jazz Night"
