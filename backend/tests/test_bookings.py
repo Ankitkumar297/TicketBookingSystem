@@ -44,6 +44,8 @@ def test_book_snapshot_list_and_cancel(admin_headers, user_headers):
     assert mine.status_code == 200
     assert len(mine.json()) == 1
     assert Decimal(mine.json()[0]["total_price"]) == Decimal("25.00")
+    assert mine.json()[0]["event"]["name"] == "Concert"
+    assert mine.json()[0]["event"]["venue"] == "Arena"
     cancelled = client.post(f"/api/bookings/{booking['id']}/cancel", headers=user_headers)
     assert cancelled.status_code == 200
     assert cancelled.json()["status"] == "cancelled"
@@ -77,7 +79,9 @@ def test_only_owner_cancels_and_deleted_event_preserves_booking(admin_headers, u
     assert client.post(f"/api/bookings/{booked['id']}/cancel", headers=other_headers).status_code == 404
     assert seats_left(event_id) == 0
     assert client.delete(f"/api/events/{event_id}", headers=admin_headers).status_code == 204
-    assert client.get("/api/bookings/me", headers=user_headers).json()[0]["event_id"] == event_id
+    history = client.get("/api/bookings/me", headers=user_headers).json()[0]
+    assert history["event_id"] == event_id
+    assert history["event"]["name"] == "Concert"
     assert client.post(f"/api/bookings/{booked['id']}/cancel", headers=user_headers).status_code == 200
     assert seats_left(event_id) == 1
 
