@@ -32,11 +32,20 @@ it('confirms cancellation and refreshes booking history', async () => {
   await screen.findByText('Jazz Night')
   fireEvent.click(screen.getByRole('button', { name: /cancel booking/i }))
   expect(screen.getByRole('dialog', { name: /cancel this booking/i })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /close dialog/i })).toHaveFocus()
   expect(bookingApi.cancel).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: /yes, cancel/i }))
   await waitFor(() => expect(bookingApi.cancel).toHaveBeenCalledTimes(1))
   expect(await screen.findByText(/booking cancelled/i)).toBeInTheDocument()
   await waitFor(() => expect(bookingApi.mine).toHaveBeenCalledTimes(2))
+})
+
+it('closes the confirmation dialog with Escape', async () => {
+  mount()
+  await screen.findAllByText('Jazz Night')
+  fireEvent.click(screen.getByRole('button', { name: /cancel booking/i }))
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
 
 it('blocks cancellation for started or already cancelled bookings', async () => {

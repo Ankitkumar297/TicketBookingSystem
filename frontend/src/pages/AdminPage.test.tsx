@@ -46,6 +46,7 @@ it('requires confirmation before deletion', async () => {
   await screen.findByText('Jazz Night')
   fireEvent.click(screen.getByRole('button', { name: /delete jazz night/i }))
   expect(screen.getByRole('dialog', { name: /delete this event/i })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /close dialog/i })).toHaveFocus()
   expect(eventApi.remove).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: /delete event/i }))
   await waitFor(() => expect(eventApi.remove).toHaveBeenCalledWith('e1'))
