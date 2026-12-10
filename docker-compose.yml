@@ -25,3 +25,8 @@ services:
         condition: service_healthy
 volumes:
   postgres_data:
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${COMPOSE_SUBNET:-10.253.249.0/24}

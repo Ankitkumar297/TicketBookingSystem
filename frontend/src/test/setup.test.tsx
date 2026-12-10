@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import { expect, it } from 'vitest'
 
 it('renders with React Testing Library', () => {
   render(<h1>Test environment ready</h1>)

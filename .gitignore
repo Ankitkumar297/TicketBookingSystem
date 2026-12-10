@@ -4,7 +4,9 @@
 **/.pytest_cache/
 **/.venv/
 **/*.pyc
+**/*.egg-info/
 node_modules/
 dist/
 coverage/
+*.tsbuildinfo
 .DS_Store
