@@ -57,4 +57,8 @@ def login(payload: LoginCredentials, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.email == payload.email))
     if user is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid credentials")
-    return {"access_token": create_access_token(str(user.id)), "token_type": "bearer"}
+    return {
+        "access_token": create_access_token(str(user.id)),
+        "token_type": "bearer",
+        "user": UserResponse(id=str(user.id), email=user.email, role=user.role),
+    }
