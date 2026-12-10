@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Link, MemoryRouter } from 'react-router-dom'
-import { beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { AppRoutes } from './App'
 import { AuthProvider } from '../auth/AuthContext'
@@ -23,6 +23,7 @@ function mount(path: string) {
 }
 
 beforeEach(() => vi.clearAllMocks())
+afterEach(cleanup)
 
 it('redirects guests from protected pages to login', () => {
   mount('/events')
@@ -33,17 +34,17 @@ it('validates registration and shows confirmation', async () => {
   vi.mocked(authApi.register).mockResolvedValue({ id: 'u1', email: 'person@example.com', role: 'user' })
   mount('/register')
   fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'person@example.com' } })
-  fireEvent.change(screen.getByLabelText(/^password/i), { target: { value: 'long-secret-123' } })
+  fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'long-secret-123' } })
   fireEvent.click(screen.getByRole('button', { name: /create account/i }))
   await waitFor(() => expect(authApi.register).toHaveBeenCalled())
-  expect(await screen.findByText(/account created/i)).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: /you’re in/i })).toBeInTheDocument()
 })
 
 it('logs in a user and rejects the admin route', async () => {
   vi.mocked(authApi.login).mockResolvedValue({ access_token: 'token', token_type: 'bearer', user: { id: 'u1', email: 'person@example.com', role: 'user' } })
   mount('/login')
   fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'person@example.com' } })
-  fireEvent.change(screen.getByLabelText(/password/i), { target: { value: 'long-secret-123' } })
+  fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'long-secret-123' } })
   fireEvent.click(screen.getByRole('button', { name: /sign in/i }))
   expect(await screen.findByRole('heading', { name: /find your next moment/i })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: /^admin$/i })).not.toBeInTheDocument()
