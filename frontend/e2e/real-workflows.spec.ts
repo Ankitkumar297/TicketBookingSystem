@@ -1,0 +1,107 @@
+import { expect, test } from '@playwright/test'
+import { mkdir } from 'node:fs/promises'
+
+const adminEmail = process.env.E2E_ADMIN_EMAIL
+const adminPassword = process.env.E2E_ADMIN_PASSWORD
+const userEmail = process.env.E2E_USER_EMAIL
+const userPassword = process.env.E2E_USER_PASSWORD
+
+function futureLocal(days: number) {
+  const date = new Date(Date.now() + days * 86_400_000)
+  const part = (value: number) => String(value).padStart(2, '0')
+  return `${date.getFullYear()}-${part(date.getMonth() + 1)}-${part(date.getDate())}T${part(date.getHours())}:${part(date.getMinutes())}`
+}
+
+test('real admin and user journeys on PostgreSQL', async ({ page, browser }) => {
+  if (!adminEmail || !adminPassword || !userEmail || !userPassword) throw new Error('Set E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD, E2E_USER_EMAIL, and E2E_USER_PASSWORD')
+  await mkdir('../artifacts', { recursive: true })
+  const code = `E2E-${Date.now()}`
+  const testUserEmail = userEmail.replace('@', `+${Date.now()}@`)
+  const title = `Nightjar Session ${Date.now().toString().slice(-6)}`
+  const editedTitle = `${title} Live`
+
+  await page.goto('/login')
+  await expect(page.getByRole('heading', { name: 'Welcome back.' })).toBeVisible()
+  await page.screenshot({ path: '../artifacts/login-desktop.png' })
+  await page.getByLabel('Email address').fill(adminEmail)
+  await page.getByLabel('Password', { exact: true }).fill(adminPassword)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL(/\/admin$/)
+  await expect(page.getByRole('heading', { name: /Event control/ })).toBeVisible()
+  await page.getByRole('button', { name: 'New event' }).click()
+  await page.getByLabel('Event code').fill(code)
+  await page.getByLabel('Event name').fill(title)
+  await page.getByLabel('Venue').fill('Riverside Hall')
+  await page.getByLabel('Category').fill('Music')
+  await page.getByLabel('Date and time').fill(futureLocal(10))
+  await page.getByLabel('Ticket price').fill('31.50')
+  await page.getByLabel('Available seats').fill('2')
+  await page.getByRole('button', { name: 'Create event' }).click()
+  await expect(page.getByText('Event created.')).toBeVisible()
+  await expect(page.getByText(title)).toBeVisible()
+  await page.getByRole('button', { name: `Edit ${title}` }).click()
+  await page.getByLabel('Event name').fill(editedTitle)
+  await page.getByRole('button', { name: 'Save changes' }).click()
+  await expect(page.getByText(editedTitle)).toBeVisible()
+  await page.getByRole('button', { name: `Add seats for ${editedTitle}` }).click()
+  await page.getByLabel('Additional seats').fill('1')
+  await page.getByRole('button', { name: 'Confirm seats' }).click()
+  await expect(page.getByText('Seats added.')).toBeVisible()
+  await page.screenshot({ path: '../artifacts/admin-desktop.png', fullPage: true })
+  await page.getByRole('button', { name: 'Log out' }).click()
+
+  await page.getByRole('link', { name: 'Create an account' }).click()
+  await page.getByLabel('Email address').fill(testUserEmail)
+  await page.getByLabel('Password', { exact: true }).fill(userPassword)
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.getByText(/Account created/).first()).toBeVisible()
+  await page.getByRole('link', { name: 'Go to sign in' }).click()
+  await page.getByLabel('Email address').fill(testUserEmail)
+  await page.getByLabel('Password', { exact: true }).fill(userPassword)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL(/\/events$/)
+  await expect(page.getByRole('heading', { name: /Find your next moment/ })).toBeVisible()
+  await page.getByLabel('Event name').fill('Nightjar')
+  await page.getByLabel('Venue').fill('Riverside')
+  await page.getByLabel('Category').fill('Music')
+  await page.getByLabel('Min price').fill('30')
+  await page.getByRole('button', { name: 'Apply filters' }).click()
+  await expect(page.getByRole('heading', { name: editedTitle })).toBeVisible()
+  await page.getByLabel(`Tickets for ${editedTitle}`).fill('2')
+  await expect(page.getByText('63.00')).toBeVisible()
+  await page.screenshot({ path: '../artifacts/events-desktop.png', fullPage: true })
+  await page.getByRole('button', { name: `Book ${editedTitle}` }).click()
+  await expect(page.getByText(/Booking confirmed/)).toBeVisible()
+  await page.getByRole('link', { name: 'My bookings' }).click()
+  await expect(page.getByRole('heading', { name: editedTitle })).toBeVisible()
+  await expect(page.getByText('Confirmed')).toBeVisible()
+  await page.screenshot({ path: '../artifacts/bookings-desktop.png', fullPage: true })
+  await page.getByRole('button', { name: 'Cancel booking' }).click()
+  await expect(page.getByRole('dialog', { name: 'Cancel this booking?' })).toBeVisible()
+  await page.getByRole('button', { name: 'Yes, cancel' }).click()
+  await expect(page.getByText('Cancelled')).toBeVisible()
+  await page.getByRole('button', { name: 'Log out' }).click()
+
+  await page.getByLabel('Email address').fill(adminEmail)
+  await page.getByLabel('Password', { exact: true }).fill(adminPassword)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL(/\/admin$/)
+  await page.getByRole('button', { name: `Delete ${editedTitle}` }).click()
+  await expect(page.getByRole('dialog', { name: 'Delete this event?' })).toBeVisible()
+  await page.getByRole('button', { name: 'Delete event' }).click()
+  await expect(page.getByText('Event deleted.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: editedTitle })).not.toBeVisible()
+
+  const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true })
+  const mobilePage = await mobile.newPage()
+  await mobilePage.goto('http://localhost:5173/login')
+  await mobilePage.screenshot({ path: '../artifacts/login-mobile.png', fullPage: true })
+  await mobilePage.getByLabel('Email address').fill(testUserEmail)
+  await mobilePage.getByLabel('Password', { exact: true }).fill(userPassword)
+  await mobilePage.getByRole('button', { name: 'Sign in' }).click()
+  await expect(mobilePage).toHaveURL(/\/events$/)
+  await mobilePage.screenshot({ path: '../artifacts/events-mobile.png', fullPage: true })
+  const overflow = await mobilePage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  expect(overflow).toBeLessThanOrEqual(1)
+  await mobile.close()
+})

@@ -9,5 +9,9 @@ node_modules/
 dist/
 coverage/
 .coverage
+/.e2e-credentials.json
+/artifacts/
+frontend/test-results/
+frontend/playwright-report/
 *.tsbuildinfo
 .DS_Store
