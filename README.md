@@ -1,12 +1,12 @@
 # Event Ticket Booking System
 
-Incubyte TDD Kata implementation. Phase 2 provides the complete backend API; the React frontend remains a setup scaffold.
+Incubyte TDD Kata implementation. Phase 3 adds the Gatherline frontend, real API integration, and protected event discovery.
 
 ## Stack
 
 - Backend: Python, FastAPI, SQLAlchemy, Alembic, PostgreSQL, Pytest
 - Authentication: Argon2id password hashes and 30-minute HS256 JWTs
-- Frontend scaffold: React, TypeScript, Vite, Tailwind CSS, Vitest, React Testing Library
+- Frontend: React, TypeScript, Vite, Tailwind CSS, React Router, TanStack Query, Axios, Vitest, React Testing Library, Playwright
 - Infrastructure: Docker Compose
 
 ## Local setup
@@ -19,7 +19,12 @@ Copy-Item .env.example .env
 docker compose up -d --build
 docker compose exec api alembic upgrade head
 Invoke-RestMethod http://localhost:8000/health
+cd frontend
+npm install
+npm run dev
 ```
+
+Open the frontend at `http://localhost:5173`. Vite proxies `/api` to `http://localhost:8000`. Tokens are kept in memory and cleared on logout, expiry, or an authenticated 401 response; a page reload requires a new sign-in. The production build needs a reverse proxy for `/api` when deployed later.
 
 The `DATABASE_URL` inside the API container is built from the Compose database variables. For a fresh local database, choose the password before the first `docker compose up`; changing it later does not change a persisted PostgreSQL volume's password.
 
@@ -36,8 +41,8 @@ docker compose exec api python -m app.create_admin --email admin@example.com
 | POST | `/api/auth/register` | Public | Register a user |
 | POST | `/api/auth/login` | Public | Obtain bearer token |
 | POST | `/api/events` | Admin | Create event |
-| GET | `/api/events` | Public | List upcoming events |
-| GET | `/api/events/search` | Public | Search upcoming events |
+| GET | `/api/events` | Authenticated | List upcoming events |
+| GET | `/api/events/search` | Authenticated | Search upcoming events |
 | PUT | `/api/events/{id}` | Admin | Update event |
 | DELETE | `/api/events/{id}` | Admin | Soft delete event |
 | POST | `/api/events/{id}/add-seats` | Admin | Add available seats |
@@ -50,6 +55,8 @@ Create an event with `code`, `name`, `venue`, `category`, a timezone-aware ISO 8
 **Deletion policy:** Event deletion is a soft delete. Deleted events disappear from listing and search and cannot be booked or changed. Their rows and historical bookings remain. Owners may cancel existing bookings before the event starts; restored seats remain on the hidden event. Foreign keys restrict physical deletion of referenced rows.
 
 Booking and cancellation lock PostgreSQL rows in transactions. A booking stores its total price at purchase time; later event price changes do not rewrite it. Cancellation locks the booking row before restoring seats so competing requests cannot restore the same seats twice.
+
+The frontend includes registration and login, protected user and admin routes, event discovery with combined filters, ticket booking, booking history and cancellation, and admin event management. Booking history includes retained event details after an event is hidden. The UI displays monetary amounts without a currency symbol because the backend model does not specify a currency.
 
 ## Tests and migrations
 
@@ -72,8 +79,10 @@ $env:DATABASE_URL = $env:TEST_DATABASE_URL
 .\.venv\Scripts\python -m alembic check
 ```
 
-The frontend scaffold can be checked with `cd frontend`, `npm install`, `npm test`, `npm run build`, and `npm audit`.
+Run frontend checks from `frontend` with `npm test`, `npm run test:coverage`, `npx tsc --noEmit`, `npm run build`, and `npm audit`.
+
+The real browser test requires the running API and Vite server, a locally created admin, and an unused user email. It registers the user, exercises both roles against PostgreSQL, and captures desktop and mobile screenshots under the ignored `artifacts/` directory. Set `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD`, `E2E_USER_EMAIL`, and `E2E_USER_PASSWORD` in your shell, then run `npm run test:e2e` from `frontend`. Use test-only credentials; the test creates and soft-deletes an event and leaves local test accounts and booking history in the development database.
 
 ## My AI Usage
 
-OpenAI Codex assisted with Phase 1 setup and Phase 2 backend implementation, tests, migrations, security dependency review, and documentation. Health, authentication, event, booking, and admin-command work was recorded in separate red and green commits. Codex-assisted commits carry the required trailer. The complete chat export must be saved unchanged in `prompts/` by the assessment author; no transcript has been reconstructed or summarized as an export.
+OpenAI Codex assisted with Phase 1 setup, Phase 2 backend implementation, and Phase 3 access-control corrections, frontend code, tests, browser verification, and documentation. Feature work was recorded in separate red and green commits. Codex-assisted commits carry the trailer required for their phase. The complete chat export must be saved unchanged in `prompts/` by the assessment author; no transcript has been reconstructed or summarized as an export.
