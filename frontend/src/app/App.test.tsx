@@ -12,6 +12,7 @@ vi.mock('../api', () => ({
   eventApi: { list: vi.fn().mockResolvedValue([]), search: vi.fn().mockResolvedValue([]) },
   bookingApi: { mine: vi.fn().mockResolvedValue([]) },
   setAuthHandlers: vi.fn(),
+  apiError: (error: Error) => error.message,
 }))
 
 function mount(path: string) {
@@ -50,4 +51,24 @@ it('logs in a user and rejects the admin route', async () => {
   expect(screen.queryByRole('link', { name: /^admin$/i })).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('link', { name: /try admin/i }))
   expect(screen.getByText(/access denied/i)).toBeInTheDocument()
+})
+
+it('shows login errors without creating a session', async () => {
+  vi.mocked(authApi.login).mockRejectedValue(new Error('Invalid credentials'))
+  mount('/login')
+  fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'person@example.com' } })
+  fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'wrong-password' } })
+  fireEvent.click(screen.getByRole('button', { name: /sign in/i }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Invalid credentials')
+  expect(screen.getByRole('heading', { name: /welcome back/i })).toBeInTheDocument()
+})
+
+it('clears an expired token and asks for sign-in again', async () => {
+  const expiredToken = `header.${btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) - 1 }))}.signature`
+  vi.mocked(authApi.login).mockResolvedValue({ access_token: expiredToken, token_type: 'bearer', user: { id: 'u1', email: 'person@example.com', role: 'user' } })
+  mount('/login')
+  fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'person@example.com' } })
+  fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'long-secret-123' } })
+  fireEvent.click(screen.getByRole('button', { name: /sign in/i }))
+  expect(await screen.findByRole('alert')).toHaveTextContent(/session expired/i)
 })

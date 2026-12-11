@@ -14,7 +14,8 @@ const Context = createContext<AuthState | null>(null)
 
 function tokenExpiry(token: string): number | null {
   try {
-    const payload = JSON.parse(atob(token.split('.')[1])) as { exp?: number }
+    const encoded = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const payload = JSON.parse(atob(encoded.padEnd(Math.ceil(encoded.length / 4) * 4, '='))) as { exp?: number }
     return payload.exp ? payload.exp * 1000 : null
   } catch { return null }
 }
