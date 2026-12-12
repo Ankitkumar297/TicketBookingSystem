@@ -40,8 +40,30 @@ it('calculates total and confirms a booking', async () => {
   fireEvent.change(screen.getByLabelText('Tickets for Jazz Night'), { target: { value: '2' } })
   expect(screen.getByText('51.00')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: /book jazz night/i }))
+  expect(screen.getByRole('dialog', { name: /review your booking/i })).toBeInTheDocument()
+  expect(eventApi.book).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: /confirm booking/i }))
   expect(await screen.findByText(/booking confirmed/i)).toBeInTheDocument()
   await waitFor(() => expect(eventApi.list).toHaveBeenCalledTimes(2))
+})
+
+it('requires confirmation and lets the user dismiss a booking with Escape', async () => {
+  mount()
+  await screen.findByText('Jazz Night')
+  fireEvent.click(screen.getByRole('button', { name: /book jazz night/i }))
+  expect(screen.getByRole('dialog', { name: /review your booking/i })).toHaveTextContent('25.50')
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(eventApi.book).not.toHaveBeenCalled()
+})
+
+it('reveals optional date and price filters on request', async () => {
+  mount()
+  await screen.findByText('Jazz Night')
+  expect(screen.getByRole('button', { name: /more filters/i })).toBeInTheDocument()
+  expect(screen.getByLabelText('From date')).not.toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: /more filters/i }))
+  expect(screen.getByLabelText('From date')).toBeVisible()
 })
 
 it('disables sold-out and started events and shows booking conflicts', async () => {
@@ -54,6 +76,7 @@ it('disables sold-out and started events and shows booking conflicts', async () 
   expect(screen.getByRole('button', { name: /sold out/i })).toBeDisabled()
   expect(screen.getByRole('button', { name: /event started/i })).toBeDisabled()
   fireEvent.click(screen.getByRole('button', { name: /book jazz night/i }))
+  fireEvent.click(screen.getByRole('button', { name: /confirm booking/i }))
   expect(await screen.findByText('Insufficient seats')).toBeInTheDocument()
 })
 
