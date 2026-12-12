@@ -23,7 +23,7 @@ class EventInput(BaseModel):
     category: str = Field(min_length=1, max_length=100)
     starts_at: datetime
     ticket_price: Decimal = Field(ge=0, max_digits=12, decimal_places=2)
-    available_seats: Annotated[StrictInt, Field(ge=0)]
+    available_seats: Annotated[StrictInt, Field(ge=0, le=2_147_483_647)]
 
     @field_validator("starts_at")
     @classmethod
@@ -48,7 +48,7 @@ class EventUpdate(BaseModel):
     category: str | None = Field(default=None, min_length=1, max_length=100)
     starts_at: datetime | None = None
     ticket_price: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
-    available_seats: Annotated[StrictInt, Field(ge=0)] | None = None
+    available_seats: Annotated[StrictInt, Field(ge=0, le=2_147_483_647)] | None = None
 
     @model_validator(mode="after")
     def validate_update(self):
@@ -65,7 +65,7 @@ class EventUpdate(BaseModel):
 
 class SeatsInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    quantity: Annotated[StrictInt, Field(gt=0)]
+    quantity: Annotated[StrictInt, Field(gt=0, le=2_147_483_647)]
 
 
 class EventResponse(BaseModel):
@@ -169,6 +169,8 @@ def add_seats(event_id: uuid.UUID, payload: SeatsInput, db: Session = Depends(ge
     event = active_event(db, event_id, lock=True)
     if event.starts_at <= datetime.now(timezone.utc):
         raise HTTPException(status_code=409, detail="Event has started")
+    if event.available_seats + payload.quantity > 2_147_483_647:
+        raise HTTPException(status_code=422, detail="Seat count exceeds supported limit")
     event.available_seats += payload.quantity
     db.commit()
     db.refresh(event)

@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import datetime, timezone
+from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -23,6 +24,8 @@ def book(db: Session, event_id: uuid.UUID, user_id: uuid.UUID, quantity: int) ->
         raise BookingFailure(409, "Event has started")
     if event.available_seats < quantity:
         raise BookingFailure(409, "Insufficient seats")
+    if event.ticket_price * quantity > Decimal("9999999999.99"):
+        raise BookingFailure(422, "Booking total exceeds supported limit")
     event.available_seats -= quantity
     booking = Booking(
         user_id=user_id,
