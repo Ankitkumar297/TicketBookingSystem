@@ -58,9 +58,8 @@ export function EventsPage() {
     </section>
 
     <section className="explore-section" id="events-list">
-      <div className="section-heading"><div><span className="eyebrow">THE LINEUP</span><h2>Upcoming events</h2></div><span className="section-note">Make a plan. Make a memory.</span></div>
       <form className="filters" onSubmit={applyFilters}>
-        <div className="filters-title"><SlidersHorizontal size={17} /><span>Find your next event</span></div>
+        <div className="filters-title"><SlidersHorizontal size={17} /><span>Find your next event</span><button className="filter-reset" type="button" onClick={resetFilters}><RotateCcw size={15} /> Reset filters</button></div>
         <div className="filter-grid primary-filters">
           <label>Event name<input value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} placeholder="Search events" /></label>
           <label>Venue<input value={draft.venue} onChange={event => setDraft({ ...draft, venue: event.target.value })} placeholder="City or venue" /></label>
@@ -78,11 +77,10 @@ export function EventsPage() {
         <div className="filter-actions">
           <button className="button button-primary" type="submit"><Search size={16} /> Apply filters</button>
           <button className="button button-quiet" type="button" onClick={() => setAdvancedOpen(!advancedOpen)} aria-expanded={advancedOpen}>{advancedOpen ? 'Fewer filters' : 'More filters'}</button>
-          <button className="filter-reset" type="button" onClick={resetFilters}><RotateCcw size={15} /> Reset filters</button>
         </div>
       </form>
 
-      <div className="results-heading"><div><h3>{active ? 'Search results' : 'The latest lineup'}</h3><p>{events.data ? `${events.data.length} ${events.data.length === 1 ? 'event' : 'events'} to explore` : 'Finding your next moment…'}</p></div>{active && <span className="active-filter-label">FILTERED VIEW</span>}</div>
+      <div className="results-heading"><div><h3>{active ? 'Search results' : 'Upcoming events'}</h3><p>{events.data ? `${events.data.length} ${events.data.length === 1 ? 'event' : 'events'} to explore` : 'Finding your next moment…'}</p></div>{active && <span className="active-filter-label">FILTERED VIEW</span>}</div>
       {notice && <div className={`toast ${notice.kind}`} role="status"><span>{notice.text}</span><button type="button" onClick={() => setNotice(null)} aria-label="Dismiss notification">×</button></div>}
       {events.isPending ? <div className="event-grid" data-testid="events-loading">{[1, 2, 3].map(item => <div key={item} className="event-card skeleton-card"><div className="skeleton-visual" /><div className="skeleton-lines"><span /><span /><span /></div></div>)}</div>
         : events.isError ? <div className="state-card"><span className="state-icon">!</span><h3>Couldn’t load events</h3><p>{apiError(events.error)}</p><button className="button button-dark" onClick={() => void events.refetch()}>Try again</button></div>

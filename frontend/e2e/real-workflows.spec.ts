@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 
 const screenshots = process.env.E2E_CAPTURE_DOCS === '1' ? '../docs/screenshots' : '../artifacts/e2e'
-async function capture(page: import('@playwright/test').Page, name: string) {
-  await page.screenshot({ path: `${screenshots}/${name}.png`, fullPage: true, style: '.account-email { visibility: hidden !important; }' })
+async function capture(page: import('@playwright/test').Page, name: string, fullPage = true) {
+  await page.screenshot({ path: `${screenshots}/${name}.png`, fullPage, style: '.account-email { visibility: hidden !important; }' })
 }
 
 const adminEmail = process.env.E2E_ADMIN_EMAIL
@@ -52,6 +52,7 @@ test('real admin and user journeys on PostgreSQL', async ({ page, browser }) => 
   await page.getByLabel('Additional seats').fill('1')
   await page.getByRole('button', { name: 'Confirm seats' }).click()
   await expect(page.getByText('Seats added.')).toBeVisible()
+  await expect(page.locator('.admin-event-row').filter({ hasText: editedTitle }).locator('.admin-event-availability strong')).toHaveText('3')
   await capture(page, 'admin-desktop')
   await page.getByRole('button', { name: 'Log out' }).click()
 
@@ -84,7 +85,7 @@ test('real admin and user journeys on PostgreSQL', async ({ page, browser }) => 
   await capture(page, 'ticket-booking-desktop')
   await page.getByRole('button', { name: `Book ${editedTitle}` }).click()
   await expect(page.getByRole('dialog', { name: 'Review your booking' })).toBeVisible()
-  await capture(page, 'booking-review-desktop')
+  await capture(page, 'booking-review-desktop', false)
   await page.getByRole('button', { name: 'Confirm booking' }).click()
   await expect(page.getByText(/Booking confirmed/)).toBeVisible()
   await page.getByRole('link', { name: 'My bookings' }).click()
