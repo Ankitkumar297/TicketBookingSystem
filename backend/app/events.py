@@ -5,12 +5,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator, model_validator
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.dependencies import get_current_user, get_db, require_admin
-from app.models import Event, User
+from app.models import Booking, Event, User
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -90,6 +90,12 @@ def active_event(db: Session, event_id: uuid.UUID, lock: bool = False) -> Event:
     return event
 
 
+def ensure_cancellation_capacity(db: Session, event: Event, available_seats: int) -> None:
+    confirmed = db.scalar(select(func.coalesce(func.sum(Booking.quantity), 0)).where(Booking.event_id == event.id, Booking.status == "confirmed"))
+    if available_seats + confirmed > 2_147_483_647:
+        raise HTTPException(status_code=422, detail="Seat count would prevent cancellation restoration")
+
+
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=EventResponse)
 def create_event(payload: EventInput, db: Session = Depends(get_db), _admin: User = Depends(require_admin)):
     event = Event(**payload.model_dump())
@@ -145,6 +151,8 @@ def search_events(
 @router.put("/{event_id}", response_model=EventResponse)
 def update_event(event_id: uuid.UUID, payload: EventUpdate, db: Session = Depends(get_db), _admin: User = Depends(require_admin)):
     event = active_event(db, event_id, lock=True)
+    if payload.available_seats is not None:
+        ensure_cancellation_capacity(db, event, payload.available_seats)
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(event, field, value)
     try:
@@ -171,6 +179,7 @@ def add_seats(event_id: uuid.UUID, payload: SeatsInput, db: Session = Depends(ge
         raise HTTPException(status_code=409, detail="Event has started")
     if event.available_seats + payload.quantity > 2_147_483_647:
         raise HTTPException(status_code=422, detail="Seat count exceeds supported limit")
+    ensure_cancellation_capacity(db, event, event.available_seats + payload.quantity)
     event.available_seats += payload.quantity
     db.commit()
     db.refresh(event)
