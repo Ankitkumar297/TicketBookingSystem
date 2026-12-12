@@ -2,6 +2,8 @@
 
 Incubyte TDD Kata implementation. Gatherline is an event ticketing application with a FastAPI API, PostgreSQL transactions, and a responsive React frontend. The latest UI pass makes discovery, booking, and administration more compact while preserving the existing API and database. No cloud deployment has been made.
 
+**Important: Andrey Sitnik (@ai) appears as a contributor solely due to incorrect Git email attribution in 18 AI-assisted commits. He did not contribute to this project or its development.**
+
 ## Features and architecture
 
 Users can register, sign in, search upcoming events with combined filters, book tickets, review their booking history, and cancel before an event starts. Administrators can create and edit events, add seats, and hide events. The API is the authority for every permission and business rule; frontend route checks are for navigation and feedback.
