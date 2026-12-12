@@ -15,6 +15,7 @@ afterEach(cleanup)
 it('creates an event with validated details', async () => {
   mount()
   await screen.findByText('Jazz Night')
+  expect(screen.getByText('1 event')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: /new event/i }))
   fireEvent.change(screen.getByLabelText('Event code'), { target: { value: 'ART-2' } })
   fireEvent.change(screen.getByLabelText('Event name'), { target: { value: 'Art Show' } })
