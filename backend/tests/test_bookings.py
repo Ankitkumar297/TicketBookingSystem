@@ -128,3 +128,16 @@ def test_booking_total_overflow_is_rejected_without_deducting_seats(admin_header
     assert response.status_code == 422
     assert seats_left(event_id) == 2
     assert client.get("/api/bookings/me", headers=user_headers).json() == []
+
+
+def test_admin_cannot_exhaust_integer_capacity_needed_for_cancellation(admin_headers, user_headers):
+    event_id = make_event(admin_headers, seats=2)
+    booking_id = client.post(f"/api/events/{event_id}/book", json={"quantity": 1}, headers=user_headers).json()["id"]
+    assert seats_left(event_id) == 1
+    updated = client.put(f"/api/events/{event_id}", json={"available_seats": 2_147_483_647}, headers=admin_headers)
+    assert updated.status_code == 422
+    added = client.post(f"/api/events/{event_id}/add-seats", json={"quantity": 2_147_483_647}, headers=admin_headers)
+    assert added.status_code == 422
+    assert seats_left(event_id) == 1
+    assert client.post(f"/api/bookings/{booking_id}/cancel", headers=user_headers).status_code == 200
+    assert seats_left(event_id) == 2
