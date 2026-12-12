@@ -8,7 +8,10 @@ export function useDialogKeyboard(open: boolean, onClose: () => void) {
   closeRef.current = onClose
 
   useEffect(() => {
-    if (open) ref.current?.querySelector<HTMLElement>(focusable)?.focus()
+    if (!open) return
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    ref.current?.querySelector<HTMLElement>(focusable)?.focus()
+    return () => { if (previous?.isConnected) previous.focus() }
   }, [open])
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
