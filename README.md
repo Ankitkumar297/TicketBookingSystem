@@ -1,6 +1,14 @@
 # Event Ticket Booking System
 
-Incubyte TDD Kata implementation. Phase 3 adds the Gatherline frontend, real API integration, and protected event discovery.
+Incubyte TDD Kata implementation. Gatherline is an event ticketing application with a FastAPI API, PostgreSQL transactions, and a responsive React frontend. Phase 4 adds final verification, isolated browser tests, screenshots, and deployment preparation. No cloud deployment has been made.
+
+## Features and architecture
+
+Users can register, sign in, search upcoming events with combined filters, book tickets, review their booking history, and cancel before an event starts. Administrators can create and edit events, add seats, and hide events. The API is the authority for every permission and business rule; frontend route checks are for navigation and feedback.
+
+`frontend/src/pages` contains page workflows, `frontend/src/components` contains shared UI, `frontend/src/api` contains typed HTTP calls, and `frontend/src/auth` owns the in-memory session. `backend/app/auth.py`, `events.py`, and `bookings.py` define HTTP contracts; `services/booking_service.py` owns transactional booking changes. SQLAlchemy models and Alembic migrations define the database schema. Docker Compose runs development, isolated integration-test, and isolated browser-test PostgreSQL services.
+
+The three database tables are `users`, `events`, and `bookings`. UUID primary keys identify all records. Users have unique lowercase emails, Argon2id password hashes, and a constrained user/admin role. Events have a unique code, UTC-aware start timestamp, `Numeric(12,2)` price, nonnegative available seats, and optional `deleted_at`. Bookings reference a user and event, store quantity, immutable price snapshot, timestamp, and constrained confirmed/cancelled status. Foreign keys restrict physical deletion of referenced users and events. Migrations `0001_users`, `0002_events`, and `0003_bookings` are the current schema history.
 
 ## Stack
 
@@ -81,8 +89,46 @@ $env:DATABASE_URL = $env:TEST_DATABASE_URL
 
 Run frontend checks from `frontend` with `npm test`, `npm run test:coverage`, `npx tsc --noEmit`, `npm run build`, and `npm audit`.
 
-The real browser test requires the running API and Vite server, a locally created admin, and an unused user email. It registers the user, exercises both roles against PostgreSQL, and captures desktop and mobile screenshots under the ignored `artifacts/` directory. Set `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD`, `E2E_USER_EMAIL`, and `E2E_USER_PASSWORD` in your shell, then run `npm run test:e2e` from `frontend`. Use test-only credentials; the test creates and soft-deletes an event and leaves local test accounts and booking history in the development database.
+The browser test uses the separate temporary `tickets_e2e` PostgreSQL service and API on port 8001. It starts its own Vite server on port 5174, registers a synthetic user, exercises both roles and all main workflows, and captures sanitized screenshots. Set `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD`, `E2E_USER_EMAIL`, and `E2E_USER_PASSWORD` to test-only values in your shell. The admin email must be unique within this temporary database. Then:
+
+```powershell
+docker compose --profile e2e up -d --build e2e_api
+docker compose exec e2e_api alembic upgrade head
+docker compose exec e2e_api python -m app.create_admin --email YOUR_TEST_ADMIN_EMAIL
+cd frontend
+npm ci
+npm run test:e2e
+```
+
+The admin command asks for the password interactively. The browser test never writes to the normal `tickets` database. Remove the temporary containers after testing with `docker compose stop e2e_api e2e_db` and `docker compose rm -f e2e_api e2e_db`.
+
+## Verified results
+
+The [tracked test report](docs/test-report.md) records the actual Phase 4 run: **20 backend tests passed at 92% coverage**, **30 frontend tests passed at 85.91% statement coverage**, and **one real Chromium E2E workflow passed** against isolated PostgreSQL. TypeScript and production build passed. `npm audit` found zero vulnerabilities; `pip-audit` found no known dependency vulnerabilities (the unpublished local package was skipped).
+
+## Screenshots
+
+All images below were captured from the running application with synthetic data; account emails were hidden during capture.
+
+| Workflow | Screenshot |
+| --- | --- |
+| Login | ![Login page](docs/screenshots/login-desktop.png) |
+| Registration | ![Registration page](docs/screenshots/registration-desktop.png) |
+| Event discovery | ![Event discovery](docs/screenshots/events-desktop.png) |
+| Ticket booking | ![Ticket quantity and total](docs/screenshots/ticket-booking-desktop.png) |
+| Booking history | ![Confirmed booking history](docs/screenshots/booking-history-desktop.png) |
+| Admin dashboard | ![Admin event dashboard](docs/screenshots/admin-desktop.png) |
+
+Responsive captures: [mobile login](docs/screenshots/login-mobile.png), [mobile discovery](docs/screenshots/events-mobile.png), and [tablet discovery](docs/screenshots/events-tablet.png). The browser test checks 390 px and 820 px widths for horizontal overflow.
+
+## Deployment preparation
+
+`render.yaml` describes a Render Docker web service with `/health`, a generated JWT secret, and a manually supplied `DATABASE_URL`. `frontend/vercel.json` builds the Vite app and rewrites `/api/*` to the Render API, keeping browser requests same-origin. **Replace the placeholder Render hostname before any deployment.** In Vercel, set the project root to `frontend`.
+
+For Neon, create a PostgreSQL database and copy its connection string into Render's `DATABASE_URL` secret. Use SQLAlchemy's `postgresql+psycopg://` scheme and require TLS (`sslmode=require`). Run `alembic upgrade head` against the direct Neon connection before starting the service; keep the URL out of Git and shell history. Create the first administrator interactively with `python -m app.create_admin --email ...` in the configured backend environment. Review all settings and costs before approving a deployment. These files have not been deployed or verified against a live Neon, Render, or Vercel account. See [Render's Blueprint reference](https://render.com/docs/blueprint-spec), [Vercel's external rewrite documentation](https://vercel.com/docs/routing/rewrites), and [Neon's connection guidance](https://neon.com/faqs).
 
 ## My AI Usage
 
-OpenAI Codex assisted with Phase 1 setup, Phase 2 backend implementation, and Phase 3 access-control corrections, frontend code, tests, browser verification, and documentation. Feature work was recorded in separate red and green commits. Codex-assisted commits carry the trailer required for their phase. The complete chat export must be saved unchanged in `prompts/` by the assessment author; no transcript has been reconstructed or summarized as an export.
+OpenAI Codex assisted with Phase 1 repository setup and health-check TDD; Phase 2 API, models, migrations, PostgreSQL concurrency tests, admin command, and dependency review; Phase 3 protected event reads, React UI, unit and browser tests; and Phase 4 audit, overflow tests and fixes, test isolation, coverage expansion, screenshots, dependency audits, documentation, and deployment preparation. I used Codex to propose code and tests, run commands, inspect failures, and revise implementation. The human assessment author must review the changes and decide whether to deploy or submit. RED and GREEN commits record the overflow correction; earlier feature cycles are visible in Git history. Test results in this README come from local commands and are detailed in the tracked report.
+
+**Conversation export is still required.** `prompts/` currently holds only its instructions README. The assessment author must use the Codex/ChatGPT conversation export or save feature for every relevant chat, place the original complete export files in `prompts/`, and redact only permitted secrets. Do not copy this summary as a transcript or reconstruct missing conversation text. Submission is blocked until those original exports are present and reviewed.

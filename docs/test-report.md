@@ -1,0 +1,25 @@
+# Phase 4 verification report
+
+Run on 12 December 2026 (Asia/Kolkata) against the local checkout. Results below are actual command output, not projected results.
+
+| Check | Command or environment | Result |
+| --- | --- | --- |
+| Backend API and PostgreSQL integration | `.\.venv\Scripts\python -m pytest -q --cov=app --cov-report=term-missing` | **20 passed**, **92%** statement coverage (396 statements, 33 missed) |
+| Frontend unit and component tests | `npm run test:coverage` | **30 passed** in 6 files; **85.91%** statements (311/362), 84.01% branches, 77.86% functions, 96.8% lines |
+| Browser E2E | `npm run test:e2e` with isolated `tickets_e2e` PostgreSQL and API on port 8001 | **1 passed** (18.3 s); admin create/edit/add seats/delete, user registration/login/search/booking/cancellation, role guard, desktop/tablet/mobile overflow checks |
+| TypeScript and production bundle | `npm run build` (`tsc -b && vite build`) | Passed; 2,332 modules transformed |
+| Frontend dependency audit | `npm audit --audit-level=low` | **0 vulnerabilities** |
+| Backend dependency audit | `.\.venv\Scripts\python -m pip_audit --local --progress-spinner off` | **No known vulnerabilities**; local `event-ticket-api` skipped because it is not published on PyPI |
+
+The backend suite runs against `tickets_test`, an isolated PostgreSQL database. It tests all eleven required API routes, role authorization, expired/tampered JWTs, input validation, unique and check constraints, price snapshots, booking and cancellation locks, failed insertion rollback, and two concurrent requests for the last seat or the same cancellation. The concurrency assertions observed `[201, 409]` for bookings and `[200, 409]` for cancellations; both tests passed. New range tests first failed with real PostgreSQL numeric/integer overflow, then passed after application validation; seat counts remained unchanged on rejection.
+
+The browser test uses `tickets_e2e` in a temporary PostgreSQL container. It cannot reach the normal `tickets` database through its API configuration. Its synthetic account and event are isolated and the database is discarded when the test containers are removed. The previous Phase 3 development data was cleaned with a transaction after verifying ownership: four soft-deleted `E2E-*` events, three related bookings, and three generated test users were removed. The reusable Phase 3 admin and base user were retained. No unrelated records were removed.
+
+Screenshots in `docs/screenshots/` come from the passing browser run. The account email is hidden during capture; credentials were never entered before login and registration screenshots. Event codes, names and emails used by the test are synthetic.
+
+## Limits
+
+- Browser coverage is one comprehensive Chromium workflow, not a cross-browser matrix. Tablet and mobile layouts were checked at 820×1180 and 390×844; both had no horizontal document overflow.
+- The Vercel, Render and Neon configuration was prepared and locally checked, but no public deployment or live cloud database was created.
+- The complete original Incubyte assessment document is not present in this repository. Compliance was checked against the Phase 1–4 requirements supplied in this conversation.
+- `prompts/` still contains no original exported conversation history. Submission remains blocked until the author exports and saves complete, unedited transcripts.
