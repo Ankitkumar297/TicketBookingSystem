@@ -1,0 +1,15 @@
+# Prepared for review only. Do not sync this Blueprint before approval.
+services:
+  - type: web
+    name: gatherline-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
