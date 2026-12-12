@@ -40,12 +40,37 @@ it('confirms cancellation and refreshes booking history', async () => {
   await waitFor(() => expect(bookingApi.mine).toHaveBeenCalledTimes(2))
 })
 
+it('reports a cancellation conflict and keeps the booking confirmed', async () => {
+  vi.mocked(bookingApi.cancel).mockRejectedValue(new Error('Event has started'))
+  mount()
+  await screen.findAllByText('Jazz Night')
+  fireEvent.click(screen.getByRole('button', { name: /cancel booking/i }))
+  fireEvent.click(screen.getByRole('button', { name: /yes, cancel/i }))
+  expect(await screen.findByText('Event has started')).toBeInTheDocument()
+  expect(screen.getByText('Confirmed')).toBeInTheDocument()
+})
+
 it('closes the confirmation dialog with Escape', async () => {
   mount()
   await screen.findAllByText('Jazz Night')
   fireEvent.click(screen.getByRole('button', { name: /cancel booking/i }))
   fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+it('contains keyboard focus within the cancellation dialog', async () => {
+  mount()
+  await screen.findAllByText('Jazz Night')
+  fireEvent.click(screen.getByRole('button', { name: /cancel booking/i }))
+  const dialog = screen.getByRole('dialog')
+  const close = screen.getByRole('button', { name: /close dialog/i })
+  const confirm = screen.getByRole('button', { name: /yes, cancel/i })
+  expect(close).toHaveFocus()
+  confirm.focus()
+  fireEvent.keyDown(dialog, { key: 'Tab' })
+  expect(close).toHaveFocus()
+  fireEvent.keyDown(dialog, { key: 'Tab', shiftKey: true })
+  expect(confirm).toHaveFocus()
 })
 
 it('blocks cancellation for started or already cancelled bookings', async () => {

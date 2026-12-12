@@ -40,6 +40,33 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+  e2e_db:
+    image: postgres:17-alpine
+    profiles: [e2e]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tickets}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-locally}
+      POSTGRES_DB: tickets_e2e
+    ports:
+      - "${E2E_POSTGRES_PORT:-55434}:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+  e2e_api:
+    build: ./backend
+    profiles: [e2e]
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tickets}:${POSTGRES_PASSWORD:-change-me-locally}@e2e_db:5432/tickets_e2e
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-}
+    ports:
+      - "${E2E_API_PORT:-8001}:8000"
+    depends_on:
+      e2e_db:
+        condition: service_healthy
 volumes:
   postgres_data:
 networks:
