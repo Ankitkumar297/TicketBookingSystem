@@ -50,10 +50,13 @@ it('calculates total and confirms a booking', async () => {
 it('requires confirmation and lets the user dismiss a booking with Escape', async () => {
   mount()
   await screen.findByText('Jazz Night')
-  fireEvent.click(screen.getByRole('button', { name: /book jazz night/i }))
+  const bookButton = screen.getByRole('button', { name: /book jazz night/i })
+  bookButton.focus()
+  fireEvent.click(bookButton)
   expect(screen.getByRole('dialog', { name: /review your booking/i })).toHaveTextContent('25.50')
   fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(bookButton).toHaveFocus()
   expect(eventApi.book).not.toHaveBeenCalled()
 })
 
