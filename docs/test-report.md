@@ -24,4 +24,4 @@ Screenshots in `docs/screenshots/` come from the passing browser run. The accoun
 - Browser coverage is one comprehensive Chromium workflow, not a cross-browser matrix. Tablet and mobile layouts were checked at 820×1180 and 390×844; both had no horizontal document overflow.
 - The Vercel, Render and Neon configuration was prepared and locally checked, but no public deployment or live cloud database was created.
 - The complete original Incubyte assessment document is not present in this repository. Compliance was checked against the Phase 1–4 requirements supplied in this conversation.
-- `prompts/` still contains no original exported conversation history. Submission remains blocked until the author exports and saves complete, unedited transcripts.
+- `prompts/` contains the original local Codex JSONL session for the assessment, with credential and JWT values redacted. The source session was active when copied; the tracked file is complete through its recorded snapshot time. See `prompts/README.md`.
