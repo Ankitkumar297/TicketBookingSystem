@@ -63,6 +63,7 @@ Create an event with `code`, `name`, `venue`, `category`, a timezone-aware ISO 8
 **Deletion policy:** Event deletion is a soft delete. Deleted events disappear from listing and search and cannot be booked or changed. Their rows and historical bookings remain. Owners may cancel existing bookings before the event starts; restored seats remain on the hidden event. Foreign keys restrict physical deletion of referenced rows.
 
 Booking and cancellation lock PostgreSQL rows in transactions. A booking stores its total price at purchase time; later event price changes do not rewrite it. Cancellation locks the booking row before restoring seats so competing requests cannot restore the same seats twice.
+Admin seat changes also account for confirmed bookings so a later cancellation can always restore its seats within PostgreSQL's integer range. Ticket totals exceeding the `Numeric(12,2)` limit are rejected before a write.
 
 The frontend includes registration and login, protected user and admin routes, event discovery with combined filters, ticket booking, booking history and cancellation, and admin event management. Booking history includes retained event details after an event is hidden. The UI displays monetary amounts without a currency symbol because the backend model does not specify a currency.
 
@@ -101,10 +102,13 @@ npm run test:e2e
 ```
 
 The admin command asks for the password interactively. The browser test never writes to the normal `tickets` database. Remove the temporary containers after testing with `docker compose stop e2e_api e2e_db` and `docker compose rm -f e2e_api e2e_db`.
+By default, browser screenshots go to ignored `artifacts/e2e/`. Set `E2E_CAPTURE_DOCS=1` only when deliberately updating the tracked `docs/screenshots/` images, then review the images before committing them.
 
 ## Verified results
 
-The [tracked test report](docs/test-report.md) records the actual Phase 4 run: **20 backend tests passed at 92% coverage**, **30 frontend tests passed at 85.91% statement coverage**, and **one real Chromium E2E workflow passed** against isolated PostgreSQL. TypeScript and production build passed. `npm audit` found zero vulnerabilities; `pip-audit` found no known dependency vulnerabilities (the unpublished local package was skipped).
+The [tracked test report](docs/test-report.md) records the actual Phase 4 run: **21 backend tests passed at 92% coverage**, **30 frontend tests passed at 85.91% statement coverage**, and **one real Chromium E2E workflow passed** against isolated PostgreSQL. TypeScript and production build passed. `npm audit` found zero vulnerabilities; `pip-audit` found no known dependency vulnerabilities (the unpublished local package was skipped).
+
+A fresh local clone was configured from `.env.example` with newly generated secrets and separate ports. Docker built and started its API and database, Alembic reached `0003_bookings (head)`, health returned `ok`, registration and login succeeded, an authenticated event list returned 200, and `npm ci && npm run build` succeeded. This was a local smoke test, not a cloud deployment.
 
 ## Screenshots
 
