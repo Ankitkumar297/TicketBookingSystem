@@ -1,6 +1,6 @@
 # Event Ticket Booking System
 
-Incubyte TDD Kata implementation. Gatherline is an event ticketing application with a FastAPI API, PostgreSQL transactions, and a responsive React frontend. Phase 4 adds final verification, isolated browser tests, screenshots, and deployment preparation. No cloud deployment has been made.
+Incubyte TDD Kata implementation. Gatherline is an event ticketing application with a FastAPI API, PostgreSQL transactions, and a responsive React frontend. The latest UI pass makes discovery, booking, and administration more compact while preserving the existing API and database. No cloud deployment has been made.
 
 ## Features and architecture
 
@@ -106,7 +106,7 @@ By default, browser screenshots go to ignored `artifacts/e2e/`. Set `E2E_CAPTURE
 
 ## Verified results
 
-The [tracked test report](docs/test-report.md) records the actual Phase 4 run: **21 backend tests passed at 92% coverage**, **30 frontend tests passed at 85.91% statement coverage**, and **one real Chromium E2E workflow passed** against isolated PostgreSQL. TypeScript and production build passed. `npm audit` found zero vulnerabilities; `pip-audit` found no known dependency vulnerabilities (the unpublished local package was skipped).
+The [tracked test report](docs/test-report.md) records the latest run: **21 backend tests passed at 92% coverage**, **32 frontend tests passed at 86.01% statement coverage**, and **one real Chromium E2E workflow passed** against isolated PostgreSQL. TypeScript and production build passed. `npm audit` found zero vulnerabilities; `pip-audit` found no known dependency vulnerabilities (the unpublished local package was skipped).
 
 A fresh local clone was configured from `.env.example` with newly generated secrets and separate ports. Docker built and started its API and database, Alembic reached `0003_bookings (head)`, health returned `ok`, registration and login succeeded, an authenticated event list returned 200, and `npm ci && npm run build` succeeded. This was a local smoke test, not a cloud deployment.
 
@@ -120,6 +120,7 @@ All images below were captured from the running application with synthetic data;
 | Registration | ![Registration page](docs/screenshots/registration-desktop.png) |
 | Event discovery | ![Event discovery](docs/screenshots/events-desktop.png) |
 | Ticket booking | ![Ticket quantity and total](docs/screenshots/ticket-booking-desktop.png) |
+| Booking review | ![Booking confirmation dialog](docs/screenshots/booking-review-desktop.png) |
 | Booking history | ![Confirmed booking history](docs/screenshots/booking-history-desktop.png) |
 | Admin dashboard | ![Admin event dashboard](docs/screenshots/admin-desktop.png) |
 
@@ -133,6 +134,6 @@ For Neon, create a PostgreSQL database and copy its connection string into Rende
 
 ## My AI Usage
 
-OpenAI Codex assisted with Phase 1 repository setup and health-check TDD; Phase 2 API, models, migrations, PostgreSQL concurrency tests, admin command, and dependency review; Phase 3 protected event reads, React UI, unit and browser tests; and Phase 4 audit, overflow tests and fixes, test isolation, coverage expansion, screenshots, dependency audits, documentation, and deployment preparation. I used Codex to propose code and tests, run commands, inspect failures, and revise implementation. The human assessment author must review the changes and decide whether to deploy or submit. RED and GREEN commits record the overflow correction; earlier feature cycles are visible in Git history. Test results in this README come from local commands and are detailed in the tracked report.
+OpenAI Codex assisted with Phase 1 repository setup and health-check TDD; Phase 2 API, models, migrations, PostgreSQL concurrency tests, admin command, and dependency review; Phase 3 protected event reads, React UI, unit and browser tests; and Phase 4 audit, overflow tests and fixes, test isolation, coverage expansion, screenshots, dependency audits, documentation, and deployment preparation. Codex then inspected the running UI in Chromium, revised the frontend layout, added a booking review dialog and focus restoration with RED/GREEN tests, corrected the admin count, and recaptured the screenshots. I used Codex to propose code and tests, run commands, inspect failures, and revise implementation. The human assessment author must review the changes and decide whether to deploy or submit. Test results in this README come from local commands and are detailed in the tracked report.
 
 **Conversation export is still required.** `prompts/` currently holds only its instructions README. The assessment author must use the Codex/ChatGPT conversation export or save feature for every relevant chat, place the original complete export files in `prompts/`, and redact only permitted secrets. Do not copy this summary as a transcript or reconstruct missing conversation text. Submission is blocked until those original exports are present and reviewed.
