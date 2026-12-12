@@ -120,3 +120,11 @@ def test_cancellation_after_event_start_preserves_seats(admin_headers, user_head
         db.commit()
     assert client.post(f"/api/bookings/{booking_id}/cancel", headers=user_headers).status_code == 409
     assert seats_left(event_id) == 0
+
+
+def test_booking_total_overflow_is_rejected_without_deducting_seats(admin_headers, user_headers):
+    event_id = make_event(admin_headers, seats=2, price="9999999999.99")
+    response = client.post(f"/api/events/{event_id}/book", json={"quantity": 2}, headers=user_headers)
+    assert response.status_code == 422
+    assert seats_left(event_id) == 2
+    assert client.get("/api/bookings/me", headers=user_headers).json() == []

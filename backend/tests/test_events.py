@@ -64,3 +64,14 @@ def test_user_cannot_update_delete_or_add_seats(admin_headers, user_headers):
     assert client.delete(f"/api/events/{event_id}", headers=user_headers).status_code == 403
     assert client.post(f"/api/events/{event_id}/add-seats", json={"quantity": 1}, headers=user_headers).status_code == 403
     assert client.get("/api/events", headers=user_headers).json()[0]["name"] == "Jazz Night"
+
+
+def test_seat_integer_overflow_is_rejected_without_changing_event(admin_headers):
+    created = client.post("/api/events", json=event_payload(available_seats=2_147_483_647), headers=admin_headers)
+    assert created.status_code == 201
+    event_id = created.json()["id"]
+    response = client.post(f"/api/events/{event_id}/add-seats", json={"quantity": 1}, headers=admin_headers)
+    assert response.status_code == 422
+    updated = client.put(f"/api/events/{event_id}", json={"available_seats": 2_147_483_648}, headers=admin_headers)
+    assert updated.status_code == 422
+    assert client.get("/api/events", headers=admin_headers).json()[0]["available_seats"] == 2_147_483_647
