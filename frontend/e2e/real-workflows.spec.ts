@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 
-const screenshots = '../docs/screenshots'
+const screenshots = process.env.E2E_CAPTURE_DOCS === '1' ? '../docs/screenshots' : '../artifacts/e2e'
 async function capture(page: import('@playwright/test').Page, name: string) {
   await page.screenshot({ path: `${screenshots}/${name}.png`, fullPage: true, style: '.account-email { visibility: hidden !important; }' })
 }
